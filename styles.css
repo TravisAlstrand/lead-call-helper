@@ -149,6 +149,7 @@ label {
 
 input[type="text"],
 input[type="email"],
+input[type="tel"],
 input[type="date"],
 select,
 textarea {
@@ -170,6 +171,7 @@ textarea {
 }
 
 .agent-name.is-set,
+.agent-phone.is-set,
 .client-name.is-set {
   font-weight: 680;
 }
@@ -203,6 +205,68 @@ textarea {
 
 #lead-details {
   scroll-margin-top: 1.25rem;
+}
+
+.jump-bar {
+  position: sticky;
+  top: 0.65rem;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  width: max-content;
+  margin: 1rem 0 0 auto;
+}
+
+.notes-jump {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-height: 2.75rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent);
+  color: #f7fcfd;
+  font-weight: 680;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+
+.notes-jump:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+:root[data-theme="dark"] .notes-jump {
+  color: #102228;
+}
+
+#extra-notes-section,
+#voicemail {
+  scroll-margin-top: 8rem;
+}
+
+.voicemail {
+  margin-top: 2.75rem;
+  padding-top: 0.4rem;
+  border-top: 2px solid var(--rule);
+}
+
+@media (min-width: 76rem) {
+  .jump-bar {
+    position: fixed;
+    top: 8rem;
+    left: calc(50% + 25rem + 1rem);
+    margin: 0;
+  }
+
+  #extra-notes-section,
+  #voicemail {
+    scroll-margin-top: 1.25rem;
+  }
 }
 
 .details {

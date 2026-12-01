@@ -1,19 +1,27 @@
 const THEME_KEY = "lead-call-theme";
 const NAME_KEY = "lead-call-name";
+const PHONE_KEY = "lead-call-phone";
 const NAME_BLANK = "______";
 const root = document.documentElement;
 const toggle = document.getElementById("theme-toggle");
 const toggleText = toggle.querySelector(".theme-toggle__text");
 const leadType = document.getElementById("lead-type");
 const yourName = document.getElementById("your-name");
+const yourPhone = document.getElementById("your-phone");
 const clientName = document.getElementById("client-name");
 const agentNameSlots = document.querySelectorAll(".agent-name");
+const agentPhoneSlots = document.querySelectorAll(".agent-phone");
 const clientNameSlots = document.querySelectorAll(".client-name");
 const scripts = document.querySelectorAll("[data-lead]");
 const callRest = document.getElementById("call-rest");
 const prefillJump = document.getElementById("prefill-jump");
 const leadDetails = document.getElementById("lead-details");
 const zip = document.getElementById("zip");
+const notesJump = document.getElementById("notes-jump");
+const extraNotesSection = document.getElementById("extra-notes-section");
+const extraNotes = document.getElementById("extra-notes");
+const voicemailJump = document.getElementById("voicemail-jump");
+const voicemail = document.getElementById("voicemail");
 const detailsForm = document.getElementById("lead-details-form");
 
 function readStored(key) {
@@ -63,6 +71,14 @@ function applyClientName(name) {
   });
 }
 
+function applyPhone(phone) {
+  const trimmed = phone.trim();
+  agentPhoneSlots.forEach((slot) => {
+    slot.textContent = trimmed || NAME_BLANK;
+    slot.classList.toggle("is-set", trimmed.length > 0);
+  });
+}
+
 toggle.addEventListener("click", () => {
   const next = currentTheme() === "dark" ? "light" : "dark";
   applyTheme(next);
@@ -87,6 +103,19 @@ yourName.addEventListener("change", () => {
   yourName.value = name;
   applyName(name);
   writeStored(NAME_KEY, name);
+});
+
+const storedPhone = readStored(PHONE_KEY);
+if (storedPhone) {
+  yourPhone.value = storedPhone;
+  applyPhone(storedPhone);
+}
+
+yourPhone.addEventListener("change", () => {
+  const phone = yourPhone.value.trim();
+  yourPhone.value = phone;
+  applyPhone(phone);
+  writeStored(PHONE_KEY, phone);
 });
 
 clientName.addEventListener("change", () => {
@@ -132,6 +161,29 @@ prefillJump.addEventListener("click", (event) => {
     block: "start",
   });
   zip.focus({ preventScroll: true });
+});
+
+notesJump.addEventListener("click", (event) => {
+  event.preventDefault();
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+  extraNotesSection.scrollIntoView({
+    behavior: reduceMotion ? "auto" : "smooth",
+    block: "start",
+  });
+  extraNotes.focus({ preventScroll: true });
+});
+
+voicemailJump.addEventListener("click", (event) => {
+  event.preventDefault();
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+  voicemail.scrollIntoView({
+    behavior: reduceMotion ? "auto" : "smooth",
+    block: "start",
+  });
 });
 
 const insuranceYesNotes = document.getElementById("insurance-notes");
