@@ -193,6 +193,12 @@ const insuranceWhy = document.getElementById("insurance-why-details");
 const healthNotes = document.getElementById("health-notes");
 const healthDetails = document.getElementById("health");
 const businessId = document.getElementById("business-id");
+const householdLineGroup = document.getElementById("household-line-group");
+const householdNoteGroup = document.getElementById("household-note-group");
+const groupSize = document.getElementById("group-size");
+const employeeCount = document.getElementById("employee-count");
+const censusLine = document.getElementById("census-line");
+const censusNote = document.getElementById("census-note");
 const dobLine = document.getElementById("dob-line");
 const dobLineFamily = document.getElementById("dob-line-family");
 const healthLine = document.getElementById("health-line");
@@ -344,16 +350,23 @@ function updateSpouseCallLine() {
   spouseCallLine.hidden = !(familyPlan || spouseIncluded);
 }
 
-function updateHousehold() {
+function updateHousehold(focusField) {
   const selected = document.querySelector('input[name="household"]:checked');
   const value = selected ? selected.value : "";
   const isFamily = value === "family" || value === "not-sure";
+  const isGroup = value === "group";
   dobLine.hidden = isFamily;
   dobLineFamily.hidden = !isFamily;
   healthLine.hidden = isFamily;
   healthReassure.hidden = isFamily;
   healthLineFamily.hidden = !isFamily;
   healthReassureFamily.hidden = !isFamily;
+  householdLineGroup.hidden = !isGroup;
+  householdNoteGroup.hidden = !isGroup;
+  groupSize.hidden = !isGroup;
+  censusLine.hidden = !isGroup;
+  censusNote.hidden = !isGroup;
+  if (focusField && isGroup) employeeCount.focus();
   updateSpouseCallLine();
 }
 
@@ -409,7 +422,7 @@ detailsForm.addEventListener("click", (event) => {
   if (radio.name === "insurance") updateInsuranceNotes(radio.checked);
   if (radio.name === "health-answer") updateHealthNotes(radio.checked);
   if (radio.name === "self-employed") updateSelfEmployed(radio.checked);
-  if (radio.name === "household") updateHousehold();
+  if (radio.name === "household") updateHousehold(radio.checked);
   if (radio.name.startsWith("relation-")) updateSpouseOptions();
   refreshChecks();
 });
@@ -420,7 +433,7 @@ detailsForm.addEventListener("change", (event) => {
     if (radio.name === "insurance") updateInsuranceNotes(true);
     if (radio.name === "health-answer") updateHealthNotes(true);
     if (radio.name === "self-employed") updateSelfEmployed(true);
-    if (radio.name === "household") updateHousehold();
+    if (radio.name === "household") updateHousehold(true);
     if (radio.name.startsWith("dob-mode-")) updateDobMode(radio, true);
     if (radio.name.startsWith("relation-")) updateSpouseOptions();
   }
@@ -505,7 +518,10 @@ function buildResults() {
   };
 
   add("Zip Code", fieldValue("zip"));
-  add("Household", checkedLabel("household"));
+  const household = checkedLabel("household");
+  add("Household", household);
+  if (household === "Group")
+    add("Employees Covered", fieldValue("employee-count"));
 
   const insurance = checkedLabel("insurance");
   add("Current Insurance", insurance);

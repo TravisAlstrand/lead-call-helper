@@ -521,6 +521,16 @@ textarea {
   min-width: 0;
 }
 
+.choice__options--quad {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.choice__options--quad .choice__option {
+  flex: none;
+  min-width: 0;
+}
+
 @media (min-width: 560px) {
   .choice__options--three {
     grid-template-columns: repeat(3, 1fr);
@@ -744,9 +754,17 @@ textarea {
   font-weight: 680;
 }
 
+.aside p,
 .aside ul {
   margin: 0.75rem 0 0.2rem;
+}
+
+.aside ul {
   padding-left: 1.2rem;
+}
+
+.aside p.line {
+  margin-bottom: 0.2rem;
 }
 
 .aside li + li {

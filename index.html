@@ -244,7 +244,7 @@
                 <div class="choice">
                   <p class="choice__prompt" id="household-label">Household</p>
                   <div
-                    class="choice__options choice__options--three"
+                    class="choice__options choice__options--quad"
                     role="radiogroup"
                     aria-labelledby="household-label"
                   >
@@ -260,6 +260,32 @@
                       <input type="radio" name="household" value="not-sure" />
                       <span>"Not Sure"</span>
                     </label>
+                    <label class="choice__option">
+                      <input type="radio" name="household" value="group" />
+                      <span>Group</span>
+                    </label>
+                  </div>
+                  <p class="line" id="household-line-group" hidden>
+                    How many employees will this cover?
+                  </p>
+                  <p class="note" id="household-note-group" hidden>
+                    <span class="note__label">Why this works:</span>
+                    If they want group plans for the business, it's as simple as
+                    them emailing you a company census so you can get to work on
+                    options off of that. If the group is small enough, or it's
+                    just some family members or fewer than two or three people,
+                    gather the basics the same way you would on any other call.
+                  </p>
+                  <div class="field" id="group-size" hidden>
+                    <label for="employee-count">Employees Covered</label>
+                    <input
+                      id="employee-count"
+                      name="employee-count"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
                   </div>
                 </div>
               </section>
@@ -650,6 +676,17 @@
               through all the details together and see if any sound good to you.
               Very low pressure. Sound good? (Schedule Follow-Up, give options)
             </p>
+            <p class="line" id="census-line" hidden>
+              If you can email me a company census, I can get to work on
+              options off of that.
+            </p>
+            <details class="aside" id="census-note" hidden>
+              <summary>What's a Company Census?</summary>
+              <p class="line">
+                It's just a simple list of the people we'd be covering, with
+                ages and ZIP codes, so I can shop real options for you.
+              </p>
+            </details>
             <p class="note">
               <span class="note__label">Why this works:</span>
               You lead the process by offering a clear next step and two real
