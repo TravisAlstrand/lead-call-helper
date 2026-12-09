@@ -203,7 +203,9 @@ textarea {
   text-decoration: none;
 }
 
-#lead-details {
+#lead-details,
+#ao-opening,
+#aged-opening {
   scroll-margin-top: 1.25rem;
 }
 
@@ -246,7 +248,7 @@ textarea {
 
 #extra-notes-section,
 #voicemail {
-  scroll-margin-top: 8rem;
+  scroll-margin-top: 11rem;
 }
 
 .voicemail {

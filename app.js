@@ -17,6 +17,7 @@ const callRest = document.getElementById("call-rest");
 const prefillJump = document.getElementById("prefill-jump");
 const leadDetails = document.getElementById("lead-details");
 const zip = document.getElementById("zip");
+const openingJump = document.getElementById("opening-jump");
 const notesJump = document.getElementById("notes-jump");
 const extraNotesSection = document.getElementById("extra-notes-section");
 const extraNotes = document.getElementById("extra-notes");
@@ -161,6 +162,21 @@ prefillJump.addEventListener("click", (event) => {
     block: "start",
   });
   zip.focus({ preventScroll: true });
+});
+
+openingJump.addEventListener("click", (event) => {
+  event.preventDefault();
+  const opening = document.getElementById(
+    leadType.value === "aged" ? "aged-opening" : "ao-opening",
+  );
+  if (!opening) return;
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+  opening.scrollIntoView({
+    behavior: reduceMotion ? "auto" : "smooth",
+    block: "start",
+  });
 });
 
 notesJump.addEventListener("click", (event) => {
