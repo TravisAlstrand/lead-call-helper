@@ -539,7 +539,7 @@ function buildResults() {
 
   add("Zip Code", fieldValue("zip"));
   const household = checkedLabel("household");
-  add("Household", household);
+  add("Who Needs Coverage", household);
   if (household === "Group")
     add("Employees Covered", fieldValue("employee-count"));
 
@@ -561,7 +561,7 @@ function buildResults() {
   }
 
   const health = checkedLabel("health-answer");
-  add("Health Notes", health);
+  add("Health Conditions", health);
   if (health === "Yes") add("Details", fieldValue("health"));
   add("Optional Follow-Up", fieldValue("health-followup"));
 
@@ -799,12 +799,14 @@ const NOTE_LABELS = [
   "Agent",
   "Lead Type",
   "Zip Code",
+  "Who Needs Coverage",
   "Household",
   "Employees Covered",
   "Current Insurance",
   "Type/Amount",
   "Why Is That?",
   "Who's Covered",
+  "Health Conditions",
   "Health Notes",
   "Details",
   "Optional Follow-Up",
@@ -995,12 +997,18 @@ function applyNotes(parsed) {
   applyClientName(clientName.value);
   selectLeadType(fields["Lead Type"]);
   setField("zip", fields["Zip Code"]);
-  selectByLabel("household", fields.Household);
+  selectByLabel(
+    "household",
+    fields["Who Needs Coverage"] || fields.Household,
+  );
   setField("employee-count", fields["Employees Covered"]);
   selectByLabel("insurance", fields["Current Insurance"]);
   setField("insurance-details", fields["Type/Amount"]);
   setField("insurance-why-details", fields["Why Is That?"]);
-  selectByLabel("health-answer", fields["Health Notes"]);
+  selectByLabel(
+    "health-answer",
+    fields["Health Conditions"] || fields["Health Notes"],
+  );
   setField("health", fields.Details);
   setField("health-followup", fields["Optional Follow-Up"]);
   selectByLabel("coverage-focus", fields["Coverage Type"]);
