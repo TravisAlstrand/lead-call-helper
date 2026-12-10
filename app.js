@@ -9,9 +9,6 @@ const leadType = document.getElementById("lead-type");
 const yourName = document.getElementById("your-name");
 const yourPhone = document.getElementById("your-phone");
 const clientName = document.getElementById("client-name");
-const agentNameSlots = document.querySelectorAll(".agent-name");
-const agentPhoneSlots = document.querySelectorAll(".agent-phone");
-const clientNameSlots = document.querySelectorAll(".client-name");
 const scripts = document.querySelectorAll("[data-lead]");
 const voicemailScripts = document.querySelectorAll("[data-voicemail]");
 const callRest = document.getElementById("call-rest");
@@ -59,7 +56,7 @@ function applyTheme(theme) {
 
 function applyName(name) {
   const trimmed = name.trim();
-  agentNameSlots.forEach((slot) => {
+  document.querySelectorAll(".agent-name").forEach((slot) => {
     slot.textContent = trimmed || NAME_BLANK;
     slot.classList.toggle("is-set", trimmed.length > 0);
   });
@@ -67,7 +64,7 @@ function applyName(name) {
 
 function applyClientName(name) {
   const trimmed = name.trim();
-  clientNameSlots.forEach((slot) => {
+  document.querySelectorAll(".client-name").forEach((slot) => {
     slot.textContent = trimmed || NAME_BLANK;
     slot.classList.toggle("is-set", trimmed.length > 0);
   });
@@ -75,7 +72,7 @@ function applyClientName(name) {
 
 function applyPhone(phone) {
   const trimmed = phone.trim();
-  agentPhoneSlots.forEach((slot) => {
+  document.querySelectorAll(".agent-phone").forEach((slot) => {
     slot.textContent = trimmed || NAME_BLANK;
     slot.classList.toggle("is-set", trimmed.length > 0);
   });
@@ -1081,5 +1078,179 @@ loadNotesFile.addEventListener("change", () => {
     },
   );
 });
+
+const LINES_KEY = "lead-call-lines";
+
+function readLines() {
+  try {
+    const parsed = JSON.parse(readStored(LINES_KEY) || "{}");
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (error) {
+    return {};
+  }
+}
+
+function writeLines(lines) {
+  writeStored(LINES_KEY, JSON.stringify(lines));
+}
+
+function escapeHtml(value) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function lineTemplateFrom(line) {
+  const clone = line.cloneNode(true);
+  clone.querySelectorAll(".client-name").forEach((slot) => {
+    slot.replaceWith("{client}");
+  });
+  clone.querySelectorAll(".agent-name").forEach((slot) => {
+    slot.replaceWith("{name}");
+  });
+  clone.querySelectorAll(".agent-phone").forEach((slot) => {
+    slot.replaceWith("{phone}");
+  });
+  return clone.textContent.replace(/\s+/g, " ").trim();
+}
+
+function renderLine(line, template) {
+  const text = template.trim().replace(/\s+/g, " ");
+  line.innerHTML = escapeHtml(text)
+    .replaceAll("{client}", '<span class="client-name"></span>')
+    .replaceAll("{name}", '<span class="agent-name"></span>')
+    .replaceAll("{phone}", '<span class="agent-phone"></span>');
+  applyName(yourName.value);
+  applyClientName(clientName.value);
+  applyPhone(yourPhone.value);
+}
+
+function markEdited(line, panel, template) {
+  const edited = template !== line.dataset.default;
+  line.classList.toggle("is-edited", edited);
+  let flag = line.querySelector(".line-flag");
+  if (edited && !flag) {
+    flag = document.createElement("span");
+    flag.className = "line-flag";
+    flag.setAttribute("aria-hidden", "true");
+    flag.textContent = "Edited";
+    line.append(flag);
+  }
+  if (flag) flag.hidden = !edited;
+  panel.querySelector("[data-action='revert']").hidden = !edited;
+}
+
+function closeLine(line) {
+  const panel = line.linePanel;
+  if (!panel) return;
+  panel.hidden = true;
+  panel.querySelector(".line-edit__editor").hidden = true;
+  panel.querySelector(".line-edit__actions").hidden = false;
+  line.classList.remove("is-open");
+  line.setAttribute("aria-expanded", "false");
+}
+
+function openLine(line) {
+  document.querySelectorAll("p.line.is-open").forEach((open) => {
+    if (open !== line) closeLine(open);
+  });
+  line.linePanel.hidden = false;
+  line.classList.add("is-open");
+  line.setAttribute("aria-expanded", "true");
+}
+
+function setupScriptLines() {
+  const saved = readLines();
+  document.querySelectorAll("p.line[data-line]").forEach((line) => {
+    const fallback = lineTemplateFrom(line);
+    line.dataset.default = fallback;
+    const storedValue = saved[line.dataset.line];
+    const template = typeof storedValue === "string" ? storedValue : fallback;
+    if (template !== fallback) renderLine(line, template);
+
+    const panel = document.createElement("div");
+    panel.className = "line-edit";
+    panel.hidden = true;
+    const usesTokens = /\{(client|name|phone)\}/.test(fallback);
+    panel.innerHTML = `
+      <div class="line-edit__actions">
+        <button type="button" data-action="edit">Edit</button>
+        <button type="button" data-action="revert" hidden>Revert to Default</button>
+      </div>
+      <div class="line-edit__editor" hidden>
+        <textarea rows="4" aria-label="Script line"></textarea>
+        <p class="line-edit__note">Saved on this device only.${
+          usesTokens
+            ? " Leave {client}, {name}, and {phone} as written. Those fill in from the fields above."
+            : ""
+        }</p>
+        <div class="line-edit__actions">
+          <button type="button" data-action="save">Save</button>
+          <button type="button" data-action="cancel">Cancel</button>
+        </div>
+      </div>
+    `;
+    line.insertAdjacentElement("afterend", panel);
+    line.linePanel = panel;
+    line.tabIndex = 0;
+    line.setAttribute("aria-expanded", "false");
+    markEdited(line, panel, template);
+
+    const editor = panel.querySelector(".line-edit__editor");
+    const field = panel.querySelector("textarea");
+    const actions = panel.querySelector(".line-edit__actions");
+
+    const showEditor = () => {
+      field.value = line.classList.contains("is-edited")
+        ? savedLine(line) 
+        : line.dataset.default;
+      actions.hidden = true;
+      editor.hidden = false;
+      field.focus();
+    };
+
+    line.addEventListener("click", () => {
+      if (editor.hidden && panel.hidden) openLine(line);
+      else if (editor.hidden) closeLine(line);
+    });
+    line.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      line.click();
+    });
+
+    panel.addEventListener("click", (event) => {
+      const action = event.target.closest("button")?.dataset.action;
+      if (action === "edit") showEditor();
+      if (action === "cancel") {
+        editor.hidden = true;
+        actions.hidden = false;
+        line.focus();
+      }
+      if (action === "save") storeLine(line, panel, field.value);
+      if (action === "revert") storeLine(line, panel, line.dataset.default);
+    });
+  });
+}
+
+function savedLine(line) {
+  return readLines()[line.dataset.line] || line.dataset.default;
+}
+
+function storeLine(line, panel, draft) {
+  const template = draft.trim().replace(/\s+/g, " ");
+  const lines = readLines();
+  const next = template && template !== line.dataset.default ? template : "";
+  if (next) lines[line.dataset.line] = next;
+  else delete lines[line.dataset.line];
+  writeLines(lines);
+  renderLine(line, next || line.dataset.default);
+  markEdited(line, panel, next || line.dataset.default);
+  closeLine(line);
+  line.focus();
+}
+
+setupScriptLines();
 
 applyTheme(currentTheme());

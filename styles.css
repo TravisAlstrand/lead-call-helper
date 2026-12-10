@@ -760,6 +760,82 @@ button.prefill {
   margin: 0 0 0.9rem;
   padding-left: 0.85rem;
   border-left: 3px solid var(--line);
+  border-radius: 0.35rem;
+  cursor: pointer;
+}
+
+.line:hover,
+.line.is-open,
+.line:focus-visible {
+  background: var(--soft);
+}
+
+.line:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.line-flag {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 680;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+.line-edit {
+  display: grid;
+  gap: 0.55rem;
+  margin: -0.35rem 0 0.9rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.line-edit__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.line-edit button {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 680;
+  cursor: pointer;
+}
+
+.line-edit button[data-action="edit"],
+.line-edit button[data-action="save"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #f7fcfd;
+}
+
+:root[data-theme="dark"] .line-edit button[data-action="edit"],
+:root[data-theme="dark"] .line-edit button[data-action="save"] {
+  color: #102228;
+}
+
+.line-edit__note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.line[hidden] + .line-edit {
+  display: none !important;
 }
 
 .note {

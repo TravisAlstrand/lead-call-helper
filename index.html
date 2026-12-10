@@ -20,7 +20,7 @@
         document.documentElement.setAttribute("data-theme", theme);
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=3" />
   </head>
   <body>
     <div class="wrap">
@@ -98,16 +98,21 @@
                 <option value="aged">Aged Leads</option>
               </select>
             </div>
+            <p class="note" id="script-edit-note">
+              Click a spoken line to edit it. Edits are saved only in this
+              browser on this device. Another computer, another browser, or
+              clearing this browser's data brings back the original wording.
+            </p>
           </div>
 
           <!-- AO Leads: from lead-call.md, above the "different lead" note. -->
           <div class="script" data-lead="ao" hidden>
             <h2 id="ao-opening">Opening</h2>
-            <p class="line">
+            <p class="line" data-line="ao-hello">
               Hey there, is this
               <span class="client-name">______</span>?
             </p>
-            <p class="line">
+            <p class="line" data-line="ao-intro">
               Hi <span class="client-name">______</span>, my name is
               <span id="agent-name" class="agent-name">______</span> and I'm
               actually with USA Benefits Group. How are you doing today?
@@ -129,12 +134,12 @@
             </details>
 
             <h2>Why You're Calling</h2>
-            <p class="line">
+            <p class="line" data-line="ao-why">
               I believe you may have clicked on one of my ads. It may have been
               on Facebook or Instagram, but I specialize in health insurance. Is
               that something you have a need for?
             </p>
-            <p class="line">
+            <p class="line" data-line="ao-brokerage">
               I have my own brokerage here and I have access to a lot of great
               carriers throughout the US, so I'll be able to go through a bunch
               of options for you, and present them to you so you can make an
@@ -146,11 +151,11 @@
           <!-- Aged Leads intro. Edit this block. The form and close below are shared. -->
           <div class="script" data-lead="aged" hidden>
             <h2 id="aged-opening">Opening</h2>
-            <p class="line">
+            <p class="line" data-line="aged-hello">
               Hey there, is this
               <span class="client-name">______</span>?
             </p>
-            <p class="line">
+            <p class="line" data-line="aged-intro">
               Hi <span class="client-name">______</span>, my name is
               <span class="agent-name">______</span> and I'm actually with USA
               Benefits Group. How are you doing today?
@@ -172,13 +177,13 @@
             </details>
 
             <h2 id="aged-why">Why You're Calling</h2>
-            <p class="line">
+            <p class="line" data-line="aged-why">
               You spoke with someone here a while back regarding an interest in
               health insurance options. I'm not sure if you already found
               something or if you're still exploring your options, but I just
               wanted to touch base and see where you were at with everything.
             </p>
-            <p class="line">
+            <p class="line" data-line="aged-brokerage">
               I have my own brokerage here and I have access to a lot of great
               carriers throughout the US, so I'll be able to go through a bunch
               of options for you, and present them to you so you can make an
@@ -207,13 +212,13 @@
             </div>
 
             <h2 id="lead-details">Information to Gather</h2>
-            <p class="line">
+            <p class="line" data-line="gather">
               So in order to find plans that work for you, I just need a little
               information...
             </p>
             <form class="details" id="lead-details-form" autocomplete="off">
               <section class="ask" data-check="zip" data-label="Zip Code">
-                <p class="line">What's your zip code?</p>
+                <p class="line" data-line="zip">What's your zip code?</p>
                 <p class="note">
                   <span class="note__label">Why this works:</span>
                   This is an easy, low-friction opening question. It gets the
@@ -238,7 +243,7 @@
                 data-check="household"
                 data-label="Who Needs Coverage"
               >
-                <p class="line">
+                <p class="line" data-line="household">
                   Are you looking for an individual or family plan?
                 </p>
                 <p class="note">
@@ -273,7 +278,7 @@
                       <span>Group</span>
                     </label>
                   </div>
-                  <p class="line" id="household-line-group" hidden>
+                  <p class="line" data-line="group-size" id="household-line-group" hidden>
                     How many employees will this cover?
                   </p>
                   <p class="note" id="household-note-group" hidden>
@@ -303,7 +308,7 @@
                 data-check="insurance"
                 data-label="Current Insurance"
               >
-                <p class="line">Do you currently have any health insurance?</p>
+                <p class="line" data-line="insurance">Do you currently have any health insurance?</p>
                 <div class="choice">
                   <p class="choice__prompt" id="insurance-label">
                     Current Insurance
@@ -350,11 +355,11 @@
                 data-check="covered"
                 data-label="Who's Covered"
               >
-                <p class="line" id="dob-line">
+                <p class="line" data-line="dob" id="dob-line">
                   Can you please confirm your current age, OR for more accurate
                   quotes your date of birth?
                 </p>
-                <p class="line" id="dob-line-family" hidden>
+                <p class="line" data-line="dob-family" id="dob-line-family" hidden>
                   Can you please confirm the current age of all family members
                   who would need coverage, including yourself, and let me know
                   if they're male or female?
@@ -385,19 +390,19 @@
                 data-check="health"
                 data-label="Health Conditions"
               >
-                <p class="line" id="health-line">
+                <p class="line" data-line="health" id="health-line">
                   Do you have any pre-existing health conditions or take any
                   daily medications?
                 </p>
-                <p class="line" id="health-reassure">
+                <p class="line" data-line="health-reassure" id="health-reassure">
                   Not to worry if you do, this just helps me find the right fit
                   for you.
                 </p>
-                <p class="line" id="health-line-family" hidden>
+                <p class="line" data-line="health-family" id="health-line-family" hidden>
                   Does anybody have any preexisting health conditions or take
                   any daily medications?
                 </p>
-                <p class="line" id="health-reassure-family" hidden>
+                <p class="line" data-line="health-reassure-family" id="health-reassure-family" hidden>
                   Not to worry if someone does, this just helps me find the
                   right fit for you.
                 </p>
@@ -438,7 +443,7 @@
                   </div>
                   <div class="field">
                     <label for="health-followup">Optional Follow-Up</label>
-                    <p class="line">
+                    <p class="line" data-line="health-followup">
                       Are there any upcoming procedures, recent
                       hospitalizations, or ongoing treatments we should account
                       for when we look at eligibility and coverage?
@@ -458,7 +463,7 @@
                 data-check="coverage"
                 data-label="Coverage Type"
               >
-                <p class="line">
+                <p class="line" data-line="coverage">
                   So are you primarily focused on catastrophic type coverage so
                   those unexpected major events don't turn into a financial
                   crisis or are you more so needing routine, day-to-day doctor
@@ -512,7 +517,7 @@
                 data-check="extras"
                 data-label="Additional Coverage"
               >
-                <p class="line">
+                <p class="line" data-line="extras">
                   Are you primarily focused on just health coverage, or would
                   you also like to see the cost and value for dental or vision
                   coverage? I can make those all separate line items if you
@@ -574,11 +579,11 @@
                 data-check="self-employed"
                 data-label="Self-Employed Income"
               >
-                <p class="line">
+                <p class="line" data-line="self-employed">
                   Do you currently earn or do you plan on earning self-employed
                   income?
                 </p>
-                <p class="line">It's okay if you don't.</p>
+                <p class="line" data-line="self-employed-ok">It's okay if you don't.</p>
                 <p class="note">
                   You want to know if this is an AmeriBenefit or Brightlife
                   Client.
@@ -602,7 +607,7 @@
                     </label>
                   </div>
                   <div class="field" id="business-id" hidden>
-                    <p class="line">
+                    <p class="line" data-line="ein">
                       I don't need to know them, but do you have an EIN for that
                       business, or is it under your Social Security number?
                     </p>
@@ -643,12 +648,12 @@
                 data-check="income"
                 data-label="Household Income"
               >
-                <p class="line">
+                <p class="line" data-line="income">
                   And lastly, so I know that I'm bringing the right options to
                   the table, would you mind sharing what your estimated gross
                   household income is?
                 </p>
-                <p class="line">
+                <p class="line" data-line="income-ballpark">
                   A ballpark figure is fine, it doesn't need to be down to the
                   penny or anything.
                 </p>
@@ -679,20 +684,20 @@
             </form>
 
             <h2>Close</h2>
-            <p class="line">
+            <p class="line" data-line="close">
               Thank you for clarifying all of that. What I'm going to do now is
               go looking through all the options I have available and find some
               that work for you and what you need. When we talk again, we'll go
               through all the details together and see if any sound good to you.
               Very low pressure. Sound good? (Schedule Follow-Up, give options)
             </p>
-            <p class="line" id="census-line" hidden>
+            <p class="line" data-line="census" id="census-line" hidden>
               If you can email me a company census, I can get to work on options
               off of that.
             </p>
             <details class="aside" id="census-note" hidden>
               <summary>What's a Company Census?</summary>
-              <p class="line">
+              <p class="line" data-line="census-explain">
                 It's just a simple list of the people we'd be covering, with
                 ages and ZIP codes, so I can shop real options for you.
               </p>
@@ -720,12 +725,12 @@
             </div>
 
             <div class="follow-up">
-              <p class="line">
+              <p class="line" data-line="email-followup">
                 Alright, so on our next call I'll send you an email with the
                 plan information that I'll be going over, so if you could be by
                 a computer that would be helpful.
               </p>
-              <p class="line" id="spouse-call-line" hidden>
+              <p class="line" data-line="spouse-call" id="spouse-call-line" hidden>
                 Is this something you're comfortable taking care of, or should
                 your spouse be present for that call as well?
               </p>
@@ -742,13 +747,13 @@
               <h2>Voicemail</h2>
               <!-- AO Leads voicemail. Edit this block. -->
               <div data-voicemail="ao" hidden>
-                <p class="line">
+                <p class="line" data-line="vm-ao-1">
                   Hey there <span class="client-name">______</span>, this is
                   <span class="agent-name">______</span>, I'm not sure if my
                   text made it through to you, but I just wanted you to know
                   that I am a real human being and not some bot.
                 </p>
-                <p class="line">
+                <p class="line" data-line="vm-ao-2">
                   Anyways, I'm excited to be able to chat with you and hopefully
                   help you out regarding health insurance options, feel free to
                   call or text me back, whichever you prefer, and we can go from
@@ -759,11 +764,11 @@
               </div>
               <!-- Aged Leads voicemail. Edit this block. -->
               <div data-voicemail="aged" hidden>
-                <p class="line">
+                <p class="line" data-line="vm-aged-1">
                   Hey there <span class="client-name">______</span>, my name is
                   Travis, I'm with USA Benefits Group.
                 </p>
-                <p class="line">
+                <p class="line" data-line="vm-aged-2">
                   You spoke with someone here a while back regarding an interest
                   in health insurance options. I'm not sure if you already found
                   something or if you're still exploring your options, but I
@@ -803,6 +808,6 @@
         <button type="button" id="results-warn-continue">Copy Anyway</button>
       </div>
     </dialog>
-    <script src="./app.js?v=2"></script>
+    <script src="./app.js?v=3"></script>
   </body>
 </html>
