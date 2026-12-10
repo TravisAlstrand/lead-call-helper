@@ -13,6 +13,7 @@ const agentNameSlots = document.querySelectorAll(".agent-name");
 const agentPhoneSlots = document.querySelectorAll(".agent-phone");
 const clientNameSlots = document.querySelectorAll(".client-name");
 const scripts = document.querySelectorAll("[data-lead]");
+const voicemailScripts = document.querySelectorAll("[data-voicemail]");
 const callRest = document.getElementById("call-rest");
 const prefillJump = document.getElementById("prefill-jump");
 const leadDetails = document.getElementById("lead-details");
@@ -129,6 +130,9 @@ function showSelectedLead() {
   const selected = leadType.value;
   scripts.forEach((script) => {
     script.hidden = script.dataset.lead !== selected;
+  });
+  voicemailScripts.forEach((script) => {
+    script.hidden = script.dataset.voicemail !== selected;
   });
   callRest.hidden = !selected;
 }
