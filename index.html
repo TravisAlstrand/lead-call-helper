@@ -191,6 +191,9 @@
             <a class="prefill" id="prefill-jump" href="#lead-details">
               Enter Details You Already Have
             </a>
+            <button type="button" class="prefill" id="load-notes">
+              Load Previous Notes
+            </button>
             <div class="jump-bar">
               <a class="notes-jump" id="opening-jump" href="#ao-opening">
                 Jump to Opening
@@ -771,6 +774,19 @@
         </section>
       </main>
     </div>
+    <dialog class="warn" id="load-notes-dialog" aria-labelledby="load-notes-title">
+      <h2 id="load-notes-title">Load Previous Notes</h2>
+      <p>
+        Choose a notes file downloaded from this page. Blank fields are left
+        empty.
+      </p>
+      <p class="load-notes__error" id="load-notes-error" hidden></p>
+      <div class="warn__actions">
+        <button type="button" id="load-notes-cancel">Cancel</button>
+        <label class="load-notes__pick" for="load-notes-file">Choose File</label>
+        <input id="load-notes-file" type="file" accept=".txt,text/plain" hidden />
+      </div>
+    </dialog>
     <dialog class="warn" id="results-warn" aria-labelledby="results-warn-title">
       <h2 id="results-warn-title">Unanswered Questions</h2>
       <p>

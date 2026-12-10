@@ -794,4 +794,292 @@ document.getElementById("download-results").addEventListener("click", () => {
   runResults(downloadResults, "Download Anyway");
 });
 
+const NOTE_LABELS = [
+  "Client",
+  "Agent",
+  "Lead Type",
+  "Zip Code",
+  "Household",
+  "Employees Covered",
+  "Current Insurance",
+  "Type/Amount",
+  "Why Is That?",
+  "Who's Covered",
+  "Health Notes",
+  "Details",
+  "Optional Follow-Up",
+  "Coverage Type",
+  "Additional Coverage",
+  "Self-Employed Income",
+  "Business Tax ID",
+  "Household Income",
+  "Extra Notes",
+  "Email Address",
+];
+
+const noteLabelPattern = new RegExp(
+  `^(${NOTE_LABELS.slice()
+    .sort((a, b) => b.length - a.length)
+    .map((label) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("|")}):\\s*(.*)$`,
+);
+
+function parseNotes(text) {
+  const fields = {};
+  const people = [];
+  let current = "";
+  let inPeople = false;
+  text
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .forEach((rawLine) => {
+      const line = rawLine.trim();
+      if (!line || line === "Lead Call Notes" || line === "No details entered yet.") {
+        return;
+      }
+      const match = line.match(noteLabelPattern);
+      if (match) {
+        current = match[1];
+        inPeople = current === "Who's Covered";
+        if (!inPeople) fields[current] = match[2];
+        return;
+      }
+      const bullet = line.match(/^-\s+(.*)$/);
+      if (inPeople && bullet) {
+        people.push(bullet[1]);
+        current = "";
+        return;
+      }
+      if (current && !inPeople) fields[current] += `\n${line}`;
+    });
+  return { fields, people };
+}
+
+function isNotesFile(text) {
+  const first = text
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .find((line) => line.trim());
+  return first?.trim() === "Lead Call Notes";
+}
+
+function selectByLabel(name, label) {
+  if (!label) return;
+  const radios = document.querySelectorAll(
+    `input[type="radio"][name="${CSS.escape(name)}"]`,
+  );
+  radios.forEach((radio) => {
+    const span = radio.closest("label")?.querySelector("span");
+    if (span && span.textContent.trim() === label) radio.checked = true;
+  });
+}
+
+function setField(id, value) {
+  const field = document.getElementById(id);
+  if (field) field.value = value || "";
+}
+
+function parsePerson(text) {
+  let rest = text.trim();
+  const person = {
+    relation: "",
+    sex: "",
+    mode: "",
+    age: "",
+    date: "",
+    height: "",
+    weight: "",
+    tobacco: false,
+  };
+  const tobacco = ", Tobacco/Nicotine: Yes";
+  if (rest.endsWith(tobacco)) {
+    person.tobacco = true;
+    rest = rest.slice(0, -tobacco.length);
+  }
+  const weight = rest.match(/, Approximate Weight: (.*)$/);
+  if (weight) {
+    person.weight = weight[1];
+    rest = rest.slice(0, weight.index);
+  }
+  const height = rest.match(/, Approximate Height: (.*)$/);
+  if (height) {
+    person.height = height[1];
+    rest = rest.slice(0, height.index);
+  }
+  const age = rest.match(/, Age (.+)$/);
+  if (age) {
+    person.mode = "age";
+    person.age = age[1];
+    rest = rest.slice(0, age.index);
+  } else {
+    const date = rest.match(/, Date of Birth (\d{2})\/(\d{2})\/(\d{4})$/);
+    if (date) {
+      person.mode = "date";
+      person.date = `${date[3]}-${date[1]}-${date[2]}`;
+      rest = rest.slice(0, date.index);
+    }
+  }
+  const sex = rest.match(/, (Male|Female)$/);
+  if (sex) {
+    person.sex = sex[1].toLowerCase();
+    rest = rest.slice(0, sex.index);
+  }
+  const who = rest.trim();
+  if (who === "Self") person.relation = "self";
+  else if (who === "Spouse") person.relation = "spouse";
+  else if (who === "Child") person.relation = "child";
+  else return null;
+  return person;
+}
+
+function fillMember(row, person) {
+  if (person.relation !== "self") {
+    const relation = row.querySelector(
+      `input[name^="relation-"][value="${person.relation}"]`,
+    );
+    if (relation) relation.checked = true;
+  }
+  if (person.sex) {
+    const sex = row.querySelector(
+      `input[name^="sex-"][value="${person.sex}"]`,
+    );
+    if (sex) sex.checked = true;
+  }
+  if (person.mode) {
+    const mode = row.querySelector(
+      `input[name^="dob-mode-"][value="${person.mode}"]`,
+    );
+    if (mode) {
+      mode.checked = true;
+      updateDobMode(mode, false);
+    }
+    if (person.mode === "age") row.querySelector(".member__age").value = person.age;
+    if (person.mode === "date")
+      row.querySelector(".member__date").value = person.date;
+  }
+  if (person.height) row.querySelector(".member__height").value = person.height;
+  if (person.weight) row.querySelector(".member__weight").value = person.weight;
+  const tobacco = row.querySelector(".member__tobacco input");
+  if (tobacco) tobacco.checked = person.tobacco;
+}
+
+function clearCall() {
+  detailsForm.querySelectorAll("input, textarea").forEach((field) => {
+    if (field.type === "radio" || field.type === "checkbox") field.checked = false;
+    else field.value = "";
+  });
+  members.replaceChildren(createMember("self"));
+  clientName.value = "";
+  applyClientName("");
+  updateInsuranceNotes(false);
+  updateHealthNotes(false);
+  updateSelfEmployed(false);
+  updateHousehold();
+  updateSpouseOptions();
+}
+
+function selectLeadType(label) {
+  if (!label) return;
+  const option = [...leadType.options].find(
+    (item) => item.textContent.trim() === label,
+  );
+  if (!option || !option.value) return;
+  leadType.value = option.value;
+  showSelectedLead();
+}
+
+function applyNotes(parsed) {
+  clearCall();
+  const fields = parsed.fields;
+  clientName.value = fields.Client || "";
+  applyClientName(clientName.value);
+  selectLeadType(fields["Lead Type"]);
+  setField("zip", fields["Zip Code"]);
+  selectByLabel("household", fields.Household);
+  setField("employee-count", fields["Employees Covered"]);
+  selectByLabel("insurance", fields["Current Insurance"]);
+  setField("insurance-details", fields["Type/Amount"]);
+  setField("insurance-why-details", fields["Why Is That?"]);
+  selectByLabel("health-answer", fields["Health Notes"]);
+  setField("health", fields.Details);
+  setField("health-followup", fields["Optional Follow-Up"]);
+  selectByLabel("coverage-focus", fields["Coverage Type"]);
+  selectByLabel("coverage-extras", fields["Additional Coverage"]);
+  selectByLabel("self-employed", fields["Self-Employed Income"]);
+  selectByLabel("business-id", fields["Business Tax ID"]);
+  setField("household-income", fields["Household Income"]);
+  setField("extra-notes", fields["Extra Notes"]);
+  setField("email", fields["Email Address"]);
+  const selfRow = members.querySelector('.member[data-kind="self"]');
+  parsed.people.forEach((line) => {
+    const person = parsePerson(line);
+    if (!person) return;
+    if (person.relation === "self") {
+      fillMember(selfRow, person);
+      return;
+    }
+    const row = createMember("relative");
+    members.append(row);
+    fillMember(row, person);
+  });
+  updateInsuranceNotes(false);
+  updateHealthNotes(false);
+  updateSelfEmployed(false);
+  updateHousehold();
+  updateSpouseOptions();
+  refreshChecks();
+}
+
+const loadNotesDialog = document.getElementById("load-notes-dialog");
+const loadNotesFile = document.getElementById("load-notes-file");
+const loadNotesError = document.getElementById("load-notes-error");
+
+function openLoadNotes() {
+  loadNotesError.hidden = true;
+  loadNotesError.textContent = "";
+  loadNotesFile.value = "";
+  loadNotesDialog.showModal();
+}
+
+document.getElementById("load-notes").addEventListener("click", openLoadNotes);
+
+document.getElementById("load-notes-cancel").addEventListener("click", () => {
+  loadNotesDialog.close();
+});
+
+loadNotesDialog.addEventListener("click", (event) => {
+  if (event.target === loadNotesDialog) loadNotesDialog.close();
+});
+
+loadNotesFile.addEventListener("change", () => {
+  const file = loadNotesFile.files?.[0];
+  if (!file) return;
+  file.text().then(
+    (text) => {
+      if (!isNotesFile(text)) {
+        loadNotesError.textContent =
+          "That file doesn't look like notes from this page.";
+        loadNotesError.hidden = false;
+        loadNotesFile.value = "";
+        return;
+      }
+      applyNotes(parseNotes(text));
+      loadNotesFile.value = "";
+      loadNotesDialog.close();
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      leadDetails.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    },
+    () => {
+      loadNotesError.textContent = "That file couldn't be read.";
+      loadNotesError.hidden = false;
+      loadNotesFile.value = "";
+    },
+  );
+});
+
 applyTheme(currentTheme());
