@@ -12,6 +12,7 @@ const clientName = document.getElementById("client-name");
 const scripts = document.querySelectorAll("[data-lead]");
 const voicemailScripts = document.querySelectorAll("[data-voicemail]");
 const callRest = document.getElementById("call-rest");
+const scriptEditNote = document.getElementById("script-edit-note");
 const prefillJump = document.getElementById("prefill-jump");
 const leadDetails = document.getElementById("lead-details");
 const zip = document.getElementById("zip");
@@ -132,6 +133,7 @@ function showSelectedLead() {
     script.hidden = script.dataset.voicemail !== selected;
   });
   callRest.hidden = !selected;
+  scriptEditNote.hidden = !selected;
 }
 
 function resetLeadType() {
