@@ -182,8 +182,7 @@ textarea {
   border-top: 1px solid var(--border);
 }
 
-.script h2:first-child,
-.prefill + h2 {
+.script h2:first-child {
   margin-top: 1.35rem;
 }
 
@@ -209,8 +208,8 @@ button.prefill {
   cursor: pointer;
 }
 
-.prefill + .prefill {
-  margin-top: 0.55rem;
+.setup .prefill {
+  margin-top: 0;
 }
 
 #lead-details,

@@ -13,9 +13,7 @@ const scripts = document.querySelectorAll("[data-lead]");
 const voicemailScripts = document.querySelectorAll("[data-voicemail]");
 const callRest = document.getElementById("call-rest");
 const scriptEditNote = document.getElementById("script-edit-note");
-const prefillJump = document.getElementById("prefill-jump");
 const leadDetails = document.getElementById("lead-details");
-const zip = document.getElementById("zip");
 const openingJump = document.getElementById("opening-jump");
 const notesJump = document.getElementById("notes-jump");
 const extraNotesSection = document.getElementById("extra-notes-section");
@@ -153,18 +151,6 @@ window.addEventListener("pageshow", () => {
 
 detailsForm.addEventListener("submit", (event) => {
   event.preventDefault();
-});
-
-prefillJump.addEventListener("click", (event) => {
-  event.preventDefault();
-  const reduceMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches;
-  leadDetails.scrollIntoView({
-    behavior: reduceMotion ? "auto" : "smooth",
-    block: "start",
-  });
-  zip.focus({ preventScroll: true });
 });
 
 openingJump.addEventListener("click", (event) => {
@@ -1065,6 +1051,7 @@ loadNotesFile.addEventListener("change", () => {
       applyNotes(parseNotes(text));
       loadNotesFile.value = "";
       loadNotesDialog.close();
+      if (callRest.hidden) return;
       const reduceMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;

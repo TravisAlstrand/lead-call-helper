@@ -20,7 +20,7 @@
         document.documentElement.setAttribute("data-theme", theme);
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=3" />
+    <link rel="stylesheet" href="./styles.css?v=4" />
   </head>
   <body>
     <div class="wrap">
@@ -98,6 +98,9 @@
                 <option value="aged">Aged Leads</option>
               </select>
             </div>
+            <button type="button" class="prefill" id="load-notes">
+              Load Previous Notes
+            </button>
             <p class="note" id="script-edit-note" hidden>
               Click a spoken line to edit it. Edits are saved only in this
               browser on this device. Another computer, another browser, or
@@ -193,12 +196,6 @@
           </div>
 
           <div class="script" id="call-rest" hidden>
-            <a class="prefill" id="prefill-jump" href="#lead-details">
-              Enter Details You Already Have
-            </a>
-            <button type="button" class="prefill" id="load-notes">
-              Load Previous Notes
-            </button>
             <div class="jump-bar">
               <a class="notes-jump" id="opening-jump" href="#ao-opening">
                 Jump to Opening
@@ -808,6 +805,6 @@
         <button type="button" id="results-warn-continue">Copy Anyway</button>
       </div>
     </dialog>
-    <script src="./app.js?v=4"></script>
+    <script src="./app.js?v=5"></script>
   </body>
 </html>
