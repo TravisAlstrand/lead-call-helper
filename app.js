@@ -506,21 +506,18 @@ function describeMember(row) {
   return parts.join(", ");
 }
 
-function buildResults() {
-  const lines = ["Lead Call Notes"];
-  const client = fieldValue("client-name");
-  const agent = fieldValue("your-name");
+function resultItems() {
+  const items = [{ type: "title", text: "Lead Call Notes" }];
+  const add = (label, value, header) => {
+    if (value) items.push({ type: "field", label, value: String(value), header });
+  };
+
+  add("Client", fieldValue("client-name"), true);
+  add("Agent", fieldValue("your-name"), true);
   const lead = document.getElementById("lead-type");
   const leadLabel =
     lead && lead.value ? lead.selectedOptions[0].textContent.trim() : "";
-  if (client) lines.push(`Client: ${client}`);
-  if (agent) lines.push(`Agent: ${agent}`);
-  if (leadLabel) lines.push(`Lead Type: ${leadLabel}`);
-
-  const details = [];
-  const add = (label, value) => {
-    if (value) details.push(`${label}: ${value}`);
-  };
+  add("Lead Type", leadLabel, true);
 
   add("Zip Code", fieldValue("zip"));
   const household = checkedLabel("household");
@@ -539,10 +536,7 @@ function buildResults() {
       .filter((row) => !row.hidden)
       .map(describeMember)
       .filter(Boolean);
-    if (people.length) {
-      details.push("Who's Covered:");
-      people.forEach((person) => details.push(`- ${person}`));
-    }
+    if (people.length) items.push({ type: "people", people });
   }
 
   const health = checkedLabel("health-answer");
@@ -561,10 +555,105 @@ function buildResults() {
   add("Household Income", fieldValue("household-income"));
   add("Extra Notes", fieldValue("extra-notes"));
   add("Email Address", fieldValue("email"));
+  return items;
+}
 
-  if (details.length) lines.push("", ...details);
-  else lines.push("", "No details entered yet.");
+function buildResults() {
+  const lines = [];
+  let detailsStarted = false;
+  let hasDetails = false;
+  resultItems().forEach((item) => {
+    if (item.type === "title") {
+      lines.push(item.text);
+      return;
+    }
+    if (!item.header && !detailsStarted) {
+      lines.push("");
+      detailsStarted = true;
+    }
+    if (!item.header) hasDetails = true;
+    if (item.type === "people") {
+      lines.push("Who's Covered:");
+      item.people.forEach((person) => lines.push(`- ${person}`));
+      return;
+    }
+    lines.push(`${item.label}: ${item.value}`);
+  });
+  if (!hasDetails) lines.push("", "No details entered yet.");
   return `${lines.join("\n")}\n`;
+}
+
+// Slack joins a single line break onto the line above. A blank line between
+// notes keeps each one separate, and *bold* is Slack's markup for a label.
+function buildSlackResults() {
+  const blocks = [];
+  const pushLines = (label, value) => {
+    const lines = String(value)
+      .split(/\r?\n/)
+      .filter((line) => line.trim());
+    if (!lines.length) return;
+    blocks.push(`*${label}:* ${escapeSlack(lines[0])}`);
+    lines.slice(1).forEach((line) => blocks.push(escapeSlack(line)));
+  };
+  resultItems().forEach((item) => {
+    if (item.type === "title") {
+      blocks.push(`*${item.text}*`);
+      return;
+    }
+    if (item.type === "people") {
+      blocks.push("*Who's Covered:*");
+      blocks.push(
+        item.people.map((person) => `• ${escapeSlack(person)}`).join("\n"),
+      );
+      return;
+    }
+    pushLines(item.label, item.value);
+  });
+  if (blocks.length === 1) blocks.push("No details entered yet.");
+  return `${blocks.join("\n\n")}\n`;
+}
+
+function escapeSlack(text) {
+  return String(text).replace(/[*_~`]/g, (mark) => `\u200B${mark}`);
+}
+
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function buildSlackHtml() {
+  const parts = [];
+  const pushLines = (label, value) => {
+    const lines = String(value)
+      .split(/\r?\n/)
+      .filter((line) => line.trim());
+    if (!lines.length) return;
+    parts.push(
+      `<p><strong>${escapeHtml(label)}:</strong> ${escapeHtml(lines[0])}</p>`,
+    );
+    lines.slice(1).forEach((line) => {
+      parts.push(`<p>${escapeHtml(line)}</p>`);
+    });
+  };
+  resultItems().forEach((item) => {
+    if (item.type === "title") {
+      parts.push(`<p><strong>${escapeHtml(item.text)}</strong></p>`);
+      return;
+    }
+    if (item.type === "people") {
+      const items = item.people
+        .map((person) => `<li>${escapeHtml(person)}</li>`)
+        .join("");
+      parts.push(`<p><strong>Who's Covered:</strong></p><ul>${items}</ul>`);
+      return;
+    }
+    pushLines(item.label, item.value);
+  });
+  if (parts.length === 1) parts.push("<p>No details entered yet.</p>");
+  return `<!DOCTYPE html><html><body><!--StartFragment-->${parts.join("")}<!--EndFragment--></body></html>`;
 }
 
 function resultsFilename() {
@@ -593,6 +682,21 @@ function copyText(text) {
       .catch(() => copyTextFallback(text));
   }
   return copyTextFallback(text);
+}
+
+function copySlackText(plain, html) {
+  if (navigator.clipboard?.write && window.ClipboardItem) {
+    try {
+      const item = new ClipboardItem({
+        "text/plain": new Blob([plain], { type: "text/plain" }),
+        "text/html": new Blob([html], { type: "text/html" }),
+      });
+      return navigator.clipboard.write([item]).catch(() => copyText(plain));
+    } catch {
+      return copyText(plain);
+    }
+  }
+  return copyText(plain);
 }
 
 function copyTextFallback(text) {
@@ -761,6 +865,14 @@ function copyResults() {
   );
 }
 
+function copySlackResults() {
+  const button = document.getElementById("copy-slack");
+  copySlackText(buildSlackResults(), buildSlackHtml()).then(
+    () => flashResults(button, "Copied"),
+    () => flashResults(button, "Copy Failed"),
+  );
+}
+
 function downloadResults() {
   const file = new Blob([buildResults()], { type: "text/plain;charset=utf-8" });
   const url = URL.createObjectURL(file);
@@ -777,6 +889,10 @@ document.getElementById("copy-results").addEventListener("click", () => {
 
 document.getElementById("download-results").addEventListener("click", () => {
   runResults(downloadResults, "Download Anyway");
+});
+
+document.getElementById("copy-slack").addEventListener("click", () => {
+  runResults(copySlackResults, "Copy Anyway");
 });
 
 const NOTE_LABELS = [

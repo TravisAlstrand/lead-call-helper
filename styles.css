@@ -361,20 +361,25 @@ button.prefill {
   cursor: pointer;
 }
 
-.results button:first-child {
+#copy-results {
   border: 1px solid var(--accent);
   background: var(--accent);
   color: #f7fcfd;
 }
 
-:root[data-theme="dark"] .results button:first-child {
+:root[data-theme="dark"] #copy-results {
   color: #102228;
 }
 
-.results button:last-child {
+#download-results,
+#copy-slack {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
+}
+
+#copy-slack {
+  grid-column: 1 / -1;
 }
 
 @media (max-width: 560px) {
