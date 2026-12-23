@@ -570,6 +570,10 @@ button.prefill {
   min-width: 0;
 }
 
+.choice__options--quad .choice__option:last-child {
+  grid-column: 1 / -1;
+}
+
 @media (min-width: 560px) {
   .choice__options--three {
     grid-template-columns: repeat(3, 1fr);

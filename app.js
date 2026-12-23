@@ -348,7 +348,10 @@ function updateSpouseCallLine() {
   const household = document.querySelector(
     'input[name="household"]:checked',
   )?.value;
-  const familyPlan = household === "family" || household === "not-sure";
+  const familyPlan =
+    household === "family" ||
+    household === "not-sure" ||
+    household === "individual-spouse";
   const spouseIncluded = Boolean(
     members.querySelector('input[value="spouse"]:checked'),
   );
@@ -358,7 +361,8 @@ function updateSpouseCallLine() {
 function updateHousehold(focusField) {
   const selected = document.querySelector('input[name="household"]:checked');
   const value = selected ? selected.value : "";
-  const isFamily = value === "family" || value === "not-sure";
+  const isFamily =
+    value === "family" || value === "not-sure" || value === "individual-spouse";
   const isGroup = value === "group";
   dobLine.hidden = isFamily;
   dobLineFamily.hidden = !isFamily;
@@ -452,6 +456,39 @@ updateHealthNotes(false);
 updateSelfEmployed(false);
 updateHousehold();
 
+function coverageTypeOutput() {
+  const focus = checkedLabel("coverage-focus");
+  const extras = checkedLabel("coverage-extras");
+  if (!focus) return "";
+  const type =
+    focus === '"Both"' || focus === "Both"
+      ? "Catastrophic + Routine Coverage"
+      : focus;
+  if (!extras) return type;
+  if (extras === "Health Only") return `${type} - Health Only`;
+  return `${type} + ${extras.replace(/^Also\s+/, "")}`;
+}
+
+function splitCoverageOutput(value) {
+  const suffixes = [
+    [" - Health Only", "Health Only"],
+    [" + Dental / Vision", "Also Dental / Vision"],
+    [" + Dental", "Also Dental"],
+    [" + Vision", "Also Vision"],
+  ];
+  let type = String(value || "");
+  let extras = "";
+  for (const [suffix, label] of suffixes) {
+    if (!type.endsWith(suffix)) continue;
+    extras = label;
+    type = type.slice(0, -suffix.length);
+    break;
+  }
+  if (type === "Catastrophic + Routine Coverage" || type === "Both")
+    type = '"Both"';
+  return { type, extras };
+}
+
 function checkedLabel(name) {
   const radio = document.querySelector(
     `input[type="radio"][name="${CSS.escape(name)}"]:checked`,
@@ -470,6 +507,29 @@ function formatDate(value) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return value;
   return `${match[2]}/${match[3]}/${match[1]}`;
+}
+
+function ageFromDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return "";
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const birth = new Date(year, month - 1, day);
+  if (
+    birth.getFullYear() !== year ||
+    birth.getMonth() !== month - 1 ||
+    birth.getDate() !== day
+  ) {
+    return "";
+  }
+  const today = new Date();
+  let age = today.getFullYear() - year;
+  const birthdayPassed =
+    today.getMonth() > month - 1 ||
+    (today.getMonth() === month - 1 && today.getDate() >= day);
+  if (!birthdayPassed) age -= 1;
+  return age >= 0 ? String(age) : "";
 }
 
 function describeMember(row) {
@@ -492,8 +552,11 @@ function describeMember(row) {
     const age = row.querySelector(".member__age").value.trim();
     if (age) when = `Age ${age}`;
   } else {
-    const date = formatDate(row.querySelector(".member__date").value);
-    if (date) when = `Date of Birth ${date}`;
+    const rawDate = row.querySelector(".member__date").value;
+    const date = formatDate(rawDate);
+    const age = ageFromDate(rawDate);
+    if (age && date) when = `Age ${age}, Date of Birth ${date}`;
+    else if (date) when = `Date of Birth ${date}`;
   }
   const height = row.querySelector(".member__height")?.value.trim() ?? "";
   const weight = row.querySelector(".member__weight")?.value.trim() ?? "";
@@ -508,8 +571,15 @@ function describeMember(row) {
 
 function resultItems() {
   const items = [{ type: "title", text: "Lead Call Notes" }];
-  const add = (label, value, header) => {
-    if (value) items.push({ type: "field", label, value: String(value), header });
+  const add = (label, value, header, multiline) => {
+    if (value)
+      items.push({
+        type: "field",
+        label,
+        value: String(value),
+        header,
+        multiline: Boolean(multiline),
+      });
   };
 
   add("Client", fieldValue("client-name"), true);
@@ -519,17 +589,24 @@ function resultItems() {
     lead && lead.value ? lead.selectedOptions[0].textContent.trim() : "";
   add("Lead Type", leadLabel, true);
 
+  add("State", fieldValue("state"));
   add("Zip Code", fieldValue("zip"));
   const household = checkedLabel("household");
-  add("Who Needs Coverage", household);
+  add("Plan Type", household);
   if (household === "Group")
     add("Employees Covered", fieldValue("employee-count"));
 
   const insurance = checkedLabel("insurance");
-  add("Current Insurance", insurance);
-  if (insurance === "Yes") add("Type/Amount", fieldValue("insurance-details"));
+  add("Has Current Insurance", insurance);
+  if (insurance === "Yes")
+    add(
+      "Current Insurance Details",
+      fieldValue("insurance-details"),
+      false,
+      true,
+    );
   if (insurance === "No")
-    add("Why Is That?", fieldValue("insurance-why-details"));
+    add("Why Is That?", fieldValue("insurance-why-details"), false, true);
 
   if (!members.hidden) {
     const people = [...members.querySelectorAll(".member")]
@@ -541,11 +618,13 @@ function resultItems() {
 
   const health = checkedLabel("health-answer");
   add("Health Conditions", health);
-  if (health === "Yes") add("Details", fieldValue("health"));
-  add("Optional Follow-Up", fieldValue("health-followup"));
+  if (health === "Yes")
+    add("Health Condition Details", fieldValue("health"), false, true);
+  add("Additional Health Notes", fieldValue("health-followup"), false, true);
 
-  add("Coverage Type", checkedLabel("coverage-focus"));
-  add("Additional Coverage", checkedLabel("coverage-extras"));
+  const coverageType = coverageTypeOutput();
+  if (coverageType) add("Coverage Type", coverageType);
+  else add("Additional Coverage", checkedLabel("coverage-extras"));
 
   const selfEmployed = checkedLabel("self-employed");
   add("Self-Employed Income", selfEmployed);
@@ -553,9 +632,33 @@ function resultItems() {
     add("Business Tax ID", checkedLabel("business-id"));
 
   add("Household Income", fieldValue("household-income"));
-  add("Extra Notes", fieldValue("extra-notes"));
+  add("Extra Notes", fieldValue("extra-notes"), false, true);
   add("Email Address", fieldValue("email"));
   return items;
+}
+
+function slackPerson(line) {
+  return line.replace(/, Date of Birth \d{2}\/\d{2}\/\d{4}/, "");
+}
+
+function slackItems() {
+  return resultItems()
+    .filter((item) => {
+      if (item.type === "title" || item.header) return false;
+      if (item.label === "Health Conditions" && item.value === "Yes")
+        return false;
+      if (item.label === "Has Current Insurance") return false;
+      return item.label !== "Email Address" && item.label !== "Zip Code";
+    })
+    .map((item) => {
+      if (item.type === "people") {
+        return { ...item, people: item.people.map(slackPerson) };
+      }
+      if (item.label === "Why Is That?") {
+        return { ...item, label: "Reason for No Current Coverage" };
+      }
+      return item;
+    });
 }
 
 function buildResults() {
@@ -573,7 +676,7 @@ function buildResults() {
     }
     if (!item.header) hasDetails = true;
     if (item.type === "people") {
-      lines.push("Who's Covered:");
+      lines.push("Who Needs Coverage:");
       item.people.forEach((person) => lines.push(`- ${person}`));
       return;
     }
@@ -583,34 +686,66 @@ function buildResults() {
   return `${lines.join("\n")}\n`;
 }
 
-// Slack joins a single line break onto the line above. A blank line between
-// notes keeps each one separate, and *bold* is Slack's markup for a label.
+// Slack joins a single line break onto the line above unless the line is a
+// quote or list item. Pasted **double asterisks** become bold labels. A blank
+// line after quotes and lists keeps those blocks separate from the next note.
 function buildSlackResults() {
   const blocks = [];
-  const pushLines = (label, value) => {
-    const lines = String(value)
+  const noteLines = (value) =>
+    String(value)
       .split(/\r?\n/)
-      .filter((line) => line.trim());
-    if (!lines.length) return;
-    blocks.push(`*${label}:* ${escapeSlack(lines[0])}`);
-    lines.slice(1).forEach((line) => blocks.push(escapeSlack(line)));
+      .map((line) => line.trim())
+      .filter(Boolean);
+  const pushBlock = (text, spacedAfter) => {
+    blocks.push({ text, spacedAfter: Boolean(spacedAfter) });
   };
-  resultItems().forEach((item) => {
-    if (item.type === "title") {
-      blocks.push(`*${item.text}*`);
-      return;
-    }
-    if (item.type === "people") {
-      blocks.push("*Who's Covered:*");
-      blocks.push(
-        item.people.map((person) => `• ${escapeSlack(person)}`).join("\n"),
+  const pushLines = (label, value, multiline) => {
+    const lines = noteLines(value);
+    if (!lines.length) return;
+    if (multiline) {
+      pushBlock(
+        `**${label}:**\n${lines.map((line) => `> ${escapeSlack(line)}`).join("\n")}`,
+        true,
       );
       return;
     }
-    pushLines(item.label, item.value);
-  });
-  if (blocks.length === 1) blocks.push("No details entered yet.");
-  return `${blocks.join("\n\n")}\n`;
+    pushBlock(`**${label}:** ${escapeSlack(lines[0])}`);
+    lines.slice(1).forEach((line) => pushBlock(escapeSlack(line)));
+  };
+  const slackNotes = slackItems();
+  for (let i = 0; i < slackNotes.length; i += 1) {
+    const item = slackNotes[i];
+    if (item.type === "people") {
+      pushBlock(
+        `**Who Needs Coverage:**\n${item.people
+          .map((person) => `• ${escapeSlack(person)}`)
+          .join("\n")}`,
+        true,
+      );
+      continue;
+    }
+    const next = slackNotes[i + 1];
+    if (
+      item.label === "Self-Employed Income" &&
+      next?.label === "Business Tax ID"
+    ) {
+      pushBlock(
+        `**Self-Employed Income:** ${escapeSlack(item.value)}\n• Business Tax ID: ${escapeSlack(next.value)}`,
+        true,
+      );
+      i += 1;
+      continue;
+    }
+    pushLines(item.label, item.value, item.multiline);
+  }
+  if (!blocks.length) return "No details entered yet.\n";
+  return `${blocks
+    .map((block, index) => {
+      const gap =
+        index === blocks.length - 1 ? "\n" : block.spacedAfter ? "\n\n" : "\n";
+      return `${block.text}${gap}`;
+    })
+    .join("")}`;
 }
 
 function escapeSlack(text) {
@@ -626,34 +761,124 @@ function escapeHtml(text) {
 
 function buildSlackHtml() {
   const parts = [];
-  const pushLines = (label, value) => {
-    const lines = String(value)
+  const noteLines = (value) =>
+    String(value)
       .split(/\r?\n/)
-      .filter((line) => line.trim());
+      .map((line) => line.trim())
+      .filter(Boolean);
+  const pushLines = (label, value, multiline) => {
+    const lines = noteLines(value);
     if (!lines.length) return;
-    parts.push(
-      `<p><strong>${escapeHtml(label)}:</strong> ${escapeHtml(lines[0])}</p>`,
-    );
-    lines.slice(1).forEach((line) => {
-      parts.push(`<p>${escapeHtml(line)}</p>`);
-    });
-  };
-  resultItems().forEach((item) => {
-    if (item.type === "title") {
-      parts.push(`<p><strong>${escapeHtml(item.text)}</strong></p>`);
+    if (multiline) {
+      parts.push(`<b>${escapeHtml(label)}:</b><br>`);
+      parts.push(
+        `<blockquote>${lines
+          .map((line) => escapeHtml(line))
+          .join("<br>")}</blockquote><br>`,
+      );
       return;
     }
+    parts.push(`<b>${escapeHtml(label)}:</b> ${escapeHtml(lines[0])}<br>`);
+    lines.slice(1).forEach((line) => {
+      parts.push(`${escapeHtml(line)}<br>`);
+    });
+  };
+  const slackNotes = slackItems();
+  for (let i = 0; i < slackNotes.length; i += 1) {
+    const item = slackNotes[i];
     if (item.type === "people") {
       const items = item.people
         .map((person) => `<li>${escapeHtml(person)}</li>`)
         .join("");
-      parts.push(`<p><strong>Who's Covered:</strong></p><ul>${items}</ul>`);
+      parts.push(
+        `<b>Who Needs Coverage:</b><br><ul style="margin:0;padding-left:1.2em">${items}</ul><br>`,
+      );
+      continue;
+    }
+    const next = slackNotes[i + 1];
+    if (
+      item.label === "Self-Employed Income" &&
+      next?.label === "Business Tax ID"
+    ) {
+      parts.push(
+        `<b>Self-Employed Income:</b> ${escapeHtml(item.value)}<br><ul style="margin:0;padding-left:1.2em"><li>Business Tax ID: ${escapeHtml(next.value)}</li></ul><br>`,
+      );
+      i += 1;
+      continue;
+    }
+    pushLines(item.label, item.value, item.multiline);
+  }
+  if (!parts.length) parts.push("No details entered yet.");
+  return `<!--StartFragment-->${parts.join("")}<!--EndFragment-->`;
+}
+
+// Slack's composer pastes its own rich text from a Quill delta. A single
+// newline before a quote keeps the quote on the next line, without the blank
+// line that an HTML blockquote paste inserts.
+function buildSlackDelta() {
+  const ops = [];
+  const noteLines = (value) =>
+    String(value)
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+  const pushText = (text, attributes) => {
+    ops.push(attributes ? { insert: text, attributes } : { insert: text });
+  };
+  const pushBreak = (attributes) => {
+    pushText("\n", attributes);
+  };
+  const slackNotes = slackItems();
+  slackNotes.forEach((item, index) => {
+    const last = index === slackNotes.length - 1;
+    if (item.type === "people") {
+      pushText("Who Needs Coverage:", { bold: true });
+      pushBreak();
+      item.people.forEach((person) => {
+        pushText(person);
+        pushBreak({ list: "bullet" });
+      });
+      if (!last) pushBreak();
       return;
     }
-    pushLines(item.label, item.value);
+    const next = slackNotes[index + 1];
+    if (
+      item.label === "Self-Employed Income" &&
+      next?.label === "Business Tax ID"
+    ) {
+      pushText("Self-Employed Income:", { bold: true });
+      pushText(` ${item.value}`);
+      pushBreak();
+      pushText(`Business Tax ID: ${next.value}`);
+      pushBreak({ list: "bullet" });
+      if (index + 1 < slackNotes.length - 1) pushBreak();
+      return;
+    }
+    if (item.label === "Business Tax ID") return;
+    if (item.multiline) {
+      const lines = noteLines(item.value);
+      if (!lines.length) return;
+      pushText(`${item.label}:`, { bold: true });
+      pushBreak();
+      lines.forEach((line) => {
+        pushText(line);
+        pushBreak({ blockquote: true });
+      });
+      if (!last) pushBreak();
+      return;
+    }
+    const lines = noteLines(item.value);
+    if (!lines.length) return;
+    pushText(`${item.label}:`, { bold: true });
+    pushText(` ${lines[0]}`);
+    pushBreak();
+    lines.slice(1).forEach((line) => {
+      pushText(line);
+      pushBreak();
+    });
   });
-  if (parts.length === 1) parts.push("<p>No details entered yet.</p>");
-  return `<!DOCTYPE html><html><body><!--StartFragment-->${parts.join("")}<!--EndFragment--></body></html>`;
+  if (!ops.length) pushText("No details entered yet.\n");
+  return JSON.stringify({ ops });
 }
 
 function resultsFilename() {
@@ -684,19 +909,60 @@ function copyText(text) {
   return copyTextFallback(text);
 }
 
-function copySlackText(plain, html) {
-  if (navigator.clipboard?.write && window.ClipboardItem) {
+function copySlackRich(plain, html, delta) {
+  return new Promise((resolve, reject) => {
+    const handler = (event) => {
+      if (!event.clipboardData) return;
+      event.preventDefault();
+      event.clipboardData.setData("text/plain", plain);
+      event.clipboardData.setData("text/html", html);
+      if (!delta) return;
+      try {
+        // Slack reads this from Chromium's copy-event custom data. The async
+        // Clipboard API stores web custom formats somewhere Slack ignores.
+        event.clipboardData.setData("slack/texty", delta);
+      } catch {
+        // HTML and plain text still paste if this browser blocks custom types.
+      }
+    };
+    document.addEventListener("copy", handler);
+    const area = document.createElement("textarea");
+    area.value = plain;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.top = "0";
+    area.style.left = "0";
+    area.style.opacity = "0";
+    document.body.append(area);
+    area.select();
+    let copied = false;
     try {
-      const item = new ClipboardItem({
-        "text/plain": new Blob([plain], { type: "text/plain" }),
-        "text/html": new Blob([html], { type: "text/html" }),
-      });
-      return navigator.clipboard.write([item]).catch(() => copyText(plain));
+      copied = document.execCommand("copy");
     } catch {
-      return copyText(plain);
+      copied = false;
     }
-  }
-  return copyText(plain);
+    document.removeEventListener("copy", handler);
+    area.remove();
+    if (copied) resolve();
+    else reject(new Error("copy failed"));
+  });
+}
+
+function copySlackText(plain, html, delta) {
+  return copySlackRich(plain, html, delta).catch(() => {
+    if (navigator.clipboard?.write && window.ClipboardItem) {
+      try {
+        const item = new ClipboardItem({
+          "text/plain": new Blob([plain], { type: "text/plain" }),
+          "text/html": new Blob([html], { type: "text/html" }),
+        });
+        return navigator.clipboard.write([item]).catch(() => copyText(plain));
+      } catch {
+        return copyText(plain);
+      }
+    }
+    return copyText(plain);
+  });
 }
 
 function copyTextFallback(text) {
@@ -867,7 +1133,7 @@ function copyResults() {
 
 function copySlackResults() {
   const button = document.getElementById("copy-slack");
-  copySlackText(buildSlackResults(), buildSlackHtml()).then(
+  copySlackText(buildSlackResults(), buildSlackHtml(), buildSlackDelta()).then(
     () => flashResults(button, "Copied"),
     () => flashResults(button, "Copy Failed"),
   );
@@ -899,15 +1165,22 @@ const NOTE_LABELS = [
   "Client",
   "Agent",
   "Lead Type",
+  "State",
   "Zip Code",
+  "Plan Type",
   "Who Needs Coverage",
   "Employees Covered",
+  "Has Current Insurance",
   "Current Insurance",
+  "Current Insurance Details",
   "Type/Amount",
   "Why Is That?",
+  "Reason for No Current Coverage",
   "Who's Covered",
   "Health Conditions",
+  "Health Condition Details",
   "Details",
+  "Additional Health Notes",
   "Optional Follow-Up",
   "Coverage Type",
   "Additional Coverage",
@@ -935,13 +1208,19 @@ function parseNotes(text) {
     .split(/\r?\n/)
     .forEach((rawLine) => {
       const line = rawLine.trim();
-      if (!line || line === "Lead Call Notes" || line === "No details entered yet.") {
+      if (
+        !line ||
+        line === "Lead Call Notes" ||
+        line === "No details entered yet."
+      ) {
         return;
       }
       const match = line.match(noteLabelPattern);
       if (match) {
         current = match[1];
-        inPeople = current === "Who's Covered";
+        inPeople =
+          current === "Who's Covered" ||
+          (current === "Who Needs Coverage" && !match[2]);
         if (!inPeople) fields[current] = match[2];
         return;
       }
@@ -1007,18 +1286,17 @@ function parsePerson(text) {
     person.height = height[1];
     rest = rest.slice(0, height.index);
   }
+  const date = rest.match(/, Date of Birth (\d{2})\/(\d{2})\/(\d{4})$/);
+  if (date) {
+    person.mode = "date";
+    person.date = `${date[3]}-${date[1]}-${date[2]}`;
+    rest = rest.slice(0, date.index);
+  }
   const age = rest.match(/, Age (.+)$/);
   if (age) {
-    person.mode = "age";
     person.age = age[1];
+    if (!person.mode) person.mode = "age";
     rest = rest.slice(0, age.index);
-  } else {
-    const date = rest.match(/, Date of Birth (\d{2})\/(\d{2})\/(\d{4})$/);
-    if (date) {
-      person.mode = "date";
-      person.date = `${date[3]}-${date[1]}-${date[2]}`;
-      rest = rest.slice(0, date.index);
-    }
   }
   const sex = rest.match(/, (Male|Female)$/);
   if (sex) {
@@ -1041,9 +1319,7 @@ function fillMember(row, person) {
     if (relation) relation.checked = true;
   }
   if (person.sex) {
-    const sex = row.querySelector(
-      `input[name^="sex-"][value="${person.sex}"]`,
-    );
+    const sex = row.querySelector(`input[name^="sex-"][value="${person.sex}"]`);
     if (sex) sex.checked = true;
   }
   if (person.mode) {
@@ -1054,7 +1330,8 @@ function fillMember(row, person) {
       mode.checked = true;
       updateDobMode(mode, false);
     }
-    if (person.mode === "age") row.querySelector(".member__age").value = person.age;
+    if (person.mode === "age")
+      row.querySelector(".member__age").value = person.age;
     if (person.mode === "date")
       row.querySelector(".member__date").value = person.date;
   }
@@ -1066,12 +1343,15 @@ function fillMember(row, person) {
 
 function clearCall() {
   detailsForm.querySelectorAll("input, textarea").forEach((field) => {
-    if (field.type === "radio" || field.type === "checkbox") field.checked = false;
+    if (field.type === "radio" || field.type === "checkbox")
+      field.checked = false;
     else field.value = "";
   });
   members.replaceChildren(createMember("self"));
   clientName.value = "";
   applyClientName("");
+  const state = document.getElementById("state");
+  if (state) state.value = "";
   updateInsuranceNotes(false);
   updateHealthNotes(false);
   updateSelfEmployed(false);
@@ -1089,25 +1369,64 @@ function selectLeadType(label) {
   showSelectedLead();
 }
 
+function selectState(label) {
+  const state = document.getElementById("state");
+  if (!state || !label) return;
+  const option = [...state.options].find(
+    (item) => item.textContent.trim() === label,
+  );
+  if (option) state.value = option.value;
+}
+
 function applyNotes(parsed) {
   clearCall();
   const fields = parsed.fields;
   clientName.value = fields.Client || "";
   applyClientName(clientName.value);
   selectLeadType(fields["Lead Type"]);
+  selectState(fields.State);
   setField("zip", fields["Zip Code"]);
-  selectByLabel("household", fields["Who Needs Coverage"]);
+  selectByLabel(
+    "household",
+    fields["Plan Type"] || fields["Who Needs Coverage"],
+  );
   setField("employee-count", fields["Employees Covered"]);
-  selectByLabel("insurance", fields["Current Insurance"]);
-  setField("insurance-details", fields["Type/Amount"]);
-  setField("insurance-why-details", fields["Why Is That?"]);
+  selectByLabel(
+    "insurance",
+    fields["Has Current Insurance"] || fields["Current Insurance"],
+  );
+  setField(
+    "insurance-details",
+    fields["Current Insurance Details"] || fields["Type/Amount"],
+  );
+  setField(
+    "insurance-why-details",
+    fields["Why Is That?"] || fields["Reason for No Current Coverage"],
+  );
   selectByLabel("health-answer", fields["Health Conditions"]);
-  setField("health", fields.Details);
-  setField("health-followup", fields["Optional Follow-Up"]);
-  selectByLabel("coverage-focus", fields["Coverage Type"]);
-  selectByLabel("coverage-extras", fields["Additional Coverage"]);
+  setField("health", fields["Health Condition Details"] || fields.Details);
+  setField(
+    "health-followup",
+    fields["Additional Health Notes"] || fields["Optional Follow-Up"],
+  );
+  if (fields["Additional Coverage"]) {
+    selectByLabel(
+      "coverage-focus",
+      splitCoverageOutput(fields["Coverage Type"]).type,
+    );
+    selectByLabel("coverage-extras", fields["Additional Coverage"]);
+  } else {
+    const coverage = splitCoverageOutput(fields["Coverage Type"]);
+    selectByLabel("coverage-focus", coverage.type);
+    selectByLabel("coverage-extras", coverage.extras);
+  }
   selectByLabel("self-employed", fields["Self-Employed Income"]);
-  selectByLabel("business-id", fields["Business Tax ID"]);
+  selectByLabel(
+    "business-id",
+    fields["Business Tax ID"] === "No EIN"
+      ? "Uses SSN"
+      : fields["Business Tax ID"],
+  );
   setField("household-income", fields["Household Income"]);
   setField("extra-notes", fields["Extra Notes"]);
   setField("email", fields["Email Address"]);
@@ -1308,7 +1627,7 @@ function setupScriptLines() {
 
     const showEditor = () => {
       field.value = line.classList.contains("is-edited")
-        ? savedLine(line) 
+        ? savedLine(line)
         : line.dataset.default;
       actions.hidden = true;
       editor.hidden = false;
